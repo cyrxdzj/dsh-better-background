@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Background wallpaper",
+    "description": "Paints a solid-color, image, or looping muted video wallpaper behind the DSH interface, with fit, gaussian blur, brightness, interface transparency, and timed or time-of-day rotation. Open Settings → Background to add wallpapers and choose which ones rotate. Media stays in this browser; turning the bundle off restores the original surfaces.",
+    "detail": "docs/DETAIL.md"
+  }
+}

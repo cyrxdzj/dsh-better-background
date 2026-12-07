@@ -1,0 +1,9 @@
+# Dependencies and scratch areas
+node_modules/
+.tmp/
+
+# Logs and editor/OS noise
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

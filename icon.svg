@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="dbb_icon_back" x1="20" y1="6.1" x2="20" y2="21.5" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9DBBFF"/>
+      <stop offset="1" stop-color="#6C7CF2"/>
+    </linearGradient>
+    <linearGradient id="dbb_icon_sky" x1="18" y1="13.5" x2="18" y2="29.9" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7FB3FF"/>
+      <stop offset="1" stop-color="#3B57D6"/>
+    </linearGradient>
+    <clipPath id="dbb_icon_clip">
+      <rect x="6.2" y="13.5" width="23.6" height="16.4" rx="3.4"/>
+    </clipPath>
+  </defs>
+  <rect x="10.2" y="6.1" width="19.6" height="15.4" rx="3" fill="url(#dbb_icon_back)" fill-opacity="0.55"/>
+  <rect x="6.2" y="13.5" width="23.6" height="16.4" rx="3.4" fill="url(#dbb_icon_sky)"/>
+  <g clip-path="url(#dbb_icon_clip)">
+    <circle cx="12.9" cy="19.4" r="2.4" fill="#FFFFFF" fill-opacity="0.95"/>
+    <path d="M6.2 27.6c3.2-4 5.5-6 7.8-6 2.2 0 4 1.4 5.7 3.7 1.5 2 3.1 3.4 4.9 4.2 1.3.6 2.6 1.4 5.2 2.6H6.2v-4.5Z" fill="#FFFFFF" fill-opacity="0.3"/>
+    <path d="M14 29.9c2.3-2.9 4-4.4 5.7-4.4 1.6 0 3 1 4.3 2.8.6.8 1.3 1.4 2 1.9.4.2.8.4 1.3.6H14v-.9Z" fill="#FFFFFF" fill-opacity="0.42"/>
+  </g>
+</svg>
