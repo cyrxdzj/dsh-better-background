@@ -356,6 +356,30 @@ const lastTokens = tokenCalls[tokenCalls.length - 1]
 check('token override targets the base surface', Boolean(lastTokens.tokens['--dsw-alias-bg-base']))
 check('surface alpha reaches the token', lastTokens.tokens['--dsw-alias-bg-base'].light.includes('64%'), lastTokens.tokens['--dsw-alias-bg-base'].light)
 check('token override has both palettes', Boolean(lastTokens.tokens['--dsw-alias-bg-base'].dark))
+check('marks the document while a wallpaper is painted', documentStub.documentElement.attributes['data-dbb-background'] === 'on',
+  String(documentStub.documentElement.attributes['data-dbb-background']))
+
+/* Control opacity is relative: it changes control aliases without touching the
+   two interface aliases that carry the wallpaper-through opacity. */
+actions.setDisplay({ controlOpacity: 45 })
+snapshot = store.getSnapshot()
+check('stores the control opacity', snapshot.config.display.controlOpacity === 45, String(snapshot.config.display.controlOpacity))
+let controlTokens = tokenCalls[tokenCalls.length - 1].tokens
+check('control alpha reaches the code block', controlTokens['--dsw-alias-markdown-code-block'].light.includes('45%'),
+  controlTokens['--dsw-alias-markdown-code-block'].light)
+check('control alpha reaches the input box', controlTokens['--dsw-specific-input-major'].light.includes('45%'))
+check('control alpha reaches the user bubble', controlTokens['--dsw-specific-bubble'].light.includes('45%'))
+check('control alpha has both palettes', Boolean(controlTokens['--dsw-alias-markdown-code-block'].dark))
+check('interface alpha stays independent of the control alpha', controlTokens['--dsw-alias-bg-base'].light.includes('64%'),
+  controlTokens['--dsw-alias-bg-base'].light)
+
+/* The lower bound used to be 30; 0 must survive normalization and actions. */
+actions.setDisplay({ surface: 0 })
+snapshot = store.getSnapshot()
+check('allows a fully transparent interface', snapshot.config.display.surface === 0, String(snapshot.config.display.surface))
+controlTokens = tokenCalls[tokenCalls.length - 1].tokens
+check('zero interface alpha reaches the token', controlTokens['--dsw-alias-bg-base'].light.includes('0%'),
+  controlTokens['--dsw-alias-bg-base'].light)
 
 /* -------------------------------------------------------------------- */
 /* Rotation                                                             */
@@ -413,6 +437,8 @@ actions.setEnabled(false)
 snapshot = store.getSnapshot()
 check('keeps the definition while disabled', snapshot.config.backgrounds.length === 2 && snapshot.config.enabled === false)
 check('clears the wallpaper layer when disabled', !documentStub.body.children.some(node => node.className === 'dbb-layer'))
+check('clears the corner marker when disabled', documentStub.documentElement.attributes['data-dbb-background'] === undefined,
+  String(documentStub.documentElement.attributes['data-dbb-background']))
 check('releases the theme tokens', disposeTokens > 0, String(disposeTokens))
 
 actions.setEnabled(true)
@@ -473,6 +499,7 @@ const fallbackStyle = documentStub.head.children.find(node => node.attributes['d
 check('falls back to a stylesheet surface override', Boolean(fallbackStyle))
 check('the fallback outranks inline token writes', (fallbackStyle ? fallbackStyle.textContent : '').includes('!important'))
 check('the fallback covers both palettes', (fallbackStyle ? fallbackStyle.textContent : '').includes('data-ds-dark-theme'))
+check('the fallback covers control surfaces', (fallbackStyle ? fallbackStyle.textContent : '').includes('--dsw-alias-markdown-code-block'))
 
 lateTheme.available = true
 for (const run of Array.from(timers.values())) run()

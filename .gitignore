@@ -1,6 +1,7 @@
 # Dependencies and scratch areas
 node_modules/
 .tmp/
+readme-img/raw-and-edit/
 
 # Logs and editor/OS noise
 *.log

@@ -82,7 +82,9 @@ window.__ModuleLoader__.load({
       brightnessLabel: '亮度',
       brightnessHint: '调低可提高前景文字对比度。',
       surfaceLabel: '界面不透明度',
-      surfaceHint: '越低越能透出壁纸，过高会遮住壁纸。',
+      surfaceHint: '越低越能透出壁纸，0% 时界面完全透明。',
+      controlOpacityLabel: '控件不透明度',
+      controlOpacityHint: '相对于界面：越低越贴近界面背景，100% 时保持控件原本的颜色。',
       unitPx: 'px',
       unitPercent: '%',
       rotationTitle: '使用与轮换',
@@ -198,7 +200,9 @@ window.__ModuleLoader__.load({
       brightnessLabel: 'Brightness',
       brightnessHint: 'Lower values raise contrast for text above it.',
       surfaceLabel: 'Interface opacity',
-      surfaceHint: 'Lower values reveal more of the wallpaper.',
+      surfaceHint: 'Lower values reveal more of the wallpaper; 0% makes the interface fully transparent.',
+      controlOpacityLabel: 'Control opacity',
+      controlOpacityHint: 'Relative to the interface: lower values blend controls into the interface; 100% keeps their original colors.',
       unitPx: 'px',
       unitPercent: '%',
       rotationTitle: 'Usage and rotation',
@@ -314,7 +318,9 @@ window.__ModuleLoader__.load({
       brightnessLabel: '明るさ',
       brightnessHint: '下げると手前の文字が読みやすくなります。',
       surfaceLabel: '界面の不透明度',
-      surfaceHint: '低いほど壁紙が透けます。',
+      surfaceHint: '低いほど壁紙が透けます。0% で界面は完全に透明になります。',
+      controlOpacityLabel: 'コントロールの不透明度',
+      controlOpacityHint: '界面に対する相対値です。低いほど界面の背景に近づき、100% で元の色になります。',
       unitPx: 'px',
       unitPercent: '%',
       rotationTitle: '使用とローテーション',
@@ -491,7 +497,7 @@ window.__ModuleLoader__.load({
         switchedAt: 0,
         rules: [],
       },
-      display: { blur: 0, brightness: 100, surface: 72 },
+      display: { blur: 0, brightness: 100, surface: 72, controlOpacity: 100 },
     })
 
     const normalizeBackground = raw => {
@@ -548,7 +554,8 @@ window.__ModuleLoader__.load({
         display: {
           blur: clamp(Number(display.blur) || 0, 0, 40),
           brightness: clamp(Number.isFinite(display.brightness) ? display.brightness : 100, 20, 100),
-          surface: clamp(Number.isFinite(display.surface) ? display.surface : 72, 30, 100),
+          surface: clamp(Number.isFinite(display.surface) ? display.surface : 72, 0, 100),
+          controlOpacity: clamp(Number.isFinite(display.controlOpacity) ? display.controlOpacity : 100, 0, 100),
         },
       }
     }
@@ -908,16 +915,64 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     const createSurfaceTokens = ctx => {
-      const tokensFor = alpha => ({
-        '--dsw-alias-bg-base': {
-          light: `color-mix(in srgb, var(--dsw-static-neutral-bluish-00) ${alpha}%, transparent)`,
-          dark: `color-mix(in srgb, var(--dsw-static-neutral-bluish-950) ${alpha}%, transparent)`,
-        },
-        '--dsw-specific-sidebar-fill': {
-          light: `color-mix(in srgb, var(--dsw-static-neutral-bluish-50) ${alpha}%, transparent)`,
-          dark: `color-mix(in srgb, var(--dsw-static-neutral-bluish-900) ${alpha}%, transparent)`,
-        },
-      })
+      /**
+       * Controls paint with their own aliases, independent of the two interface
+       * tokens. Leaving those aliases opaque while the interface fades makes
+       * bubbles, code blocks and input boxes punch through the wallpaper. Mixing
+       * each alias against `transparent` by the control opacity makes it
+       * relative to the interface underneath: at 0% a control simply shows the
+       * interface background instead of the bare wallpaper.
+       *
+       * Each row is [alias, light base, dark base], taken from the installed
+       * DSH design-platform palette. Bases stay as `var()` references so a
+       * theme that redefines the static palette keeps its colors.
+       */
+      const CONTROL_SURFACES = [
+        ['--dsw-alias-bg-layer-1', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-875)'],
+        ['--dsw-alias-bg-layer-2', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-850)'],
+        ['--dsw-alias-bg-layer-3', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-800)'],
+        ['--dsw-alias-bg-overlay', 'var(--dsw-static-neutral-bluish-150)', 'var(--dsw-static-neutral-bluish-700)'],
+        ['--dsw-alias-bg-document-preview', 'var(--dsw-static-neutral-bluish-100)', 'var(--dsw-static-neutral-bluish-950)'],
+        ['--dsw-alias-bg-module-platform', 'var(--dsw-static-neutral-bluish-60)', 'var(--dsw-static-neutral-bluish-800)'],
+        ['--dsw-alias-card-fill', 'var(--dsw-static-neutral-50)', 'var(--dsw-static-neutral-850)'],
+        ['--dsw-alias-card-fill-hover', 'var(--dsw-static-neutral-100)', 'var(--dsw-static-neutral-800)'],
+        ['--dsw-alias-markdown-code-block', 'var(--dsw-static-neutral-bluish-50)', 'var(--dsw-static-neutral-bluish-900)'],
+        ['--dsw-alias-markdown-code-block-banner', 'var(--dsw-static-neutral-bluish-50)', 'var(--dsw-static-neutral-bluish-850)'],
+        ['--dsw-alias-markdown-code-segment-selected', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-800)'],
+        ['--dsw-alias-markdown-code-segment-unselected', 'var(--dsw-static-neutral-bluish-75)', 'var(--dsw-static-neutral-bluish-900)'],
+        ['--dsw-alias-markdown-inline-code', 'var(--dsw-static-neutral-50)', 'var(--dsw-static-neutral-800)'],
+        ['--dsw-specific-bubble', 'var(--dsw-static-deepseek-50)', 'var(--dsw-static-neutral-bluish-850)'],
+        ['--dsw-specific-bubble-highlight', 'var(--dsw-static-deepseek-200)', 'var(--dsw-static-neutral-bluish-750)'],
+        ['--dsw-specific-input-major', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-850)'],
+        ['--dsw-specific-selector', 'var(--dsw-static-neutral-bluish-60)', 'var(--dsw-static-neutral-bluish-800)'],
+        ['--dsw-specific-tip', 'var(--dsw-static-neutral-bluish-60)', 'var(--dsw-static-neutral-bluish-800)'],
+        ['--dsw-specific-menu', 'rgba(252, 253, 254, 0.7)', 'rgba(48, 49, 54, 0.64)'],
+        ['--dsw-menu-surface-fill', 'rgba(252, 253, 254, 0.7)', 'rgba(48, 49, 54, 0.64)'],
+        ['--dsw-alias-menu-group-header-fill', 'rgba(248, 249, 250, 0.94)', 'rgba(48, 49, 54, 0.94)'],
+        ['--dsw-alias-button-elevated-fill', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-750)'],
+        ['--dsw-alias-button-floating-fill', 'var(--dsw-static-neutral-bluish-00)', 'var(--dsw-static-neutral-bluish-850)'],
+        ['--dsw-alias-toast-bg', 'var(--dsw-static-neutral-bluish-800)', 'var(--dsw-static-neutral-bluish-750)'],
+        ['--dsw-alias-tooltip-bg', 'var(--dsw-static-neutral-bluish-850)', 'var(--dsw-static-neutral-bluish-750)'],
+        ['--dsw-alias-hovercard-bg', 'var(--dsw-static-neutral-bluish-850)', 'var(--dsw-static-neutral-bluish-850)'],
+        ['--dsw-specific-sidebar-nav-item-active', 'var(--dsw-static-neutral-bluish-100)', 'var(--dsw-static-neutral-bluish-750)'],
+      ]
+      const mix = (color, alpha) => `color-mix(in srgb, ${color} ${alpha}%, transparent)`
+      const tokensFor = (alpha, controlAlpha) => {
+        const tokens = {
+          '--dsw-alias-bg-base': {
+            light: mix('var(--dsw-static-neutral-bluish-00)', alpha),
+            dark: mix('var(--dsw-static-neutral-bluish-950)', alpha),
+          },
+          '--dsw-specific-sidebar-fill': {
+            light: mix('var(--dsw-static-neutral-bluish-50)', alpha),
+            dark: mix('var(--dsw-static-neutral-bluish-900)', alpha),
+          },
+        }
+        for (const [name, light, dark] of CONTROL_SURFACES) {
+          tokens[name] = { light: mix(light, controlAlpha), dark: mix(dark, controlAlpha) }
+        }
+        return tokens
+      }
 
       let disposeLayer = null
       let fallbackStyle = null
@@ -957,11 +1012,14 @@ window.__ModuleLoader__.load({
       const applyFallback = tokens => {
         removeFallback()
         if (typeof document === 'undefined' || !document.head) return
+        const declarations = mode => Object.keys(tokens)
+          .map(name => `${name}:${tokens[name][mode]} !important`)
+          .join(';')
         const style = document.createElement('style')
         style.setAttribute('data-dbb', 'surface')
         style.textContent = [
-          `body{--dsw-alias-bg-base:${tokens['--dsw-alias-bg-base'].light} !important;--dsw-specific-sidebar-fill:${tokens['--dsw-specific-sidebar-fill'].light} !important;}`,
-          `body[data-ds-dark-theme]{--dsw-alias-bg-base:${tokens['--dsw-alias-bg-base'].dark} !important;--dsw-specific-sidebar-fill:${tokens['--dsw-specific-sidebar-fill'].dark} !important;}`,
+          `body{${declarations('light')}}`,
+          `body[data-ds-dark-theme]{${declarations('dark')}}`,
         ].join('\n')
         document.head.appendChild(style)
         fallbackStyle = style
@@ -981,16 +1039,17 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const apply = (enabled, surface) => {
-        const alpha = Math.round(clamp(Number(surface) || 72, 30, 100))
-        const key = enabled ? `on:${alpha}` : 'off'
-        wanted = { enabled: enabled === true, alpha }
+      const apply = (enabled, surface, controlOpacity) => {
+        const alpha = Math.round(clamp(Number.isFinite(Number(surface)) ? Number(surface) : 72, 0, 100))
+        const control = Math.round(clamp(Number.isFinite(Number(controlOpacity)) ? Number(controlOpacity) : 100, 0, 100))
+        const key = enabled ? `on:${alpha}:${control}` : 'off'
+        wanted = { enabled: enabled === true, alpha, control }
         if (key === appliedKey) return
         release()
         appliedKey = key
         viaFallback = false
         if (!enabled) return
-        const tokens = tokensFor(alpha)
+        const tokens = tokensFor(alpha, control)
         if (stackOnTheme(tokens)) return
         applyFallback(tokens)
         viaFallback = true
@@ -1004,7 +1063,7 @@ window.__ModuleLoader__.load({
       const retry = () => {
         if (!viaFallback || !wanted || !wanted.enabled) return false
         if (!service()) return false
-        const tokens = tokensFor(wanted.alpha)
+        const tokens = tokensFor(wanted.alpha, wanted.control)
         release()
         viaFallback = false
         if (stackOnTheme(tokens)) return true
@@ -1238,7 +1297,12 @@ window.__ModuleLoader__.load({
             const display = draft.display
             if (patch.blur !== undefined) display.blur = Math.round(clamp(Number(patch.blur) || 0, 0, 40))
             if (patch.brightness !== undefined) display.brightness = Math.round(clamp(Number(patch.brightness) || 100, 20, 100))
-            if (patch.surface !== undefined) display.surface = Math.round(clamp(Number(patch.surface) || 72, 30, 100))
+            if (patch.surface !== undefined) {
+              display.surface = Math.round(clamp(Number.isFinite(Number(patch.surface)) ? Number(patch.surface) : 72, 0, 100))
+            }
+            if (patch.controlOpacity !== undefined) {
+              display.controlOpacity = Math.round(clamp(Number.isFinite(Number(patch.controlOpacity)) ? Number(patch.controlOpacity) : 100, 0, 100))
+            }
           })
         },
         setMode(mode) {
@@ -1424,7 +1488,12 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     const STYLE_TEXT = `
-.dbb-layer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--dsw-alias-bg-layer-1);}
+.dbb-layer{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:transparent;}
+/* DSH squares every corner of the Windows frame except the content column's
+   top-left. Over a transparent interface that radius leaves a wallpaper-filled
+   notch, so drop it only while a background is actually painted. */
+html[data-windows-titlebar][data-dbb-background='on'] [style*='grid-template-columns']{--dsh-windows-content-radius:0px !important;}
+html[data-windows-titlebar][data-dbb-background='on'] [class*='centerCol']{border-radius:0 !important;}
 .dbb-layer-media{position:absolute;inset:0;background-position:center center;background-repeat:no-repeat;background-size:cover;transition:opacity ${FADE_MS}ms ease;opacity:1;will-change:opacity,filter;}
 .dbb-layer-media.dbb-layer-video{width:100%;height:100%;object-fit:cover;display:block;}
 .dbb-layer-media.dbb-enter{opacity:0;}
@@ -2130,11 +2199,21 @@ window.__ModuleLoader__.load({
                 name: t('surfaceLabel'),
                 hint: t('surfaceHint'),
                 value: config.display.surface,
-                min: 30,
+                min: 0,
                 max: 100,
                 step: 1,
                 suffix: t('unitPercent'),
                 onChange: value => { actions.setDisplay({ surface: value }) },
+              }),
+              h(SliderRow, {
+                name: t('controlOpacityLabel'),
+                hint: t('controlOpacityHint'),
+                value: config.display.controlOpacity,
+                min: 0,
+                max: 100,
+                step: 1,
+                suffix: t('unitPercent'),
+                onChange: value => { actions.setDisplay({ controlOpacity: value }) },
               }))),
 
           h('section', { className: 'dbb-card' },
@@ -2306,6 +2385,22 @@ window.__ModuleLoader__.load({
 
           let lastSurfaceKey = ''
           let lastActiveId = null
+          let lastBackgroundOn = false
+
+          /**
+           * Publish whether a wallpaper is actually showing. DSH's Windows
+           * content column keeps a 16px top-left radius; over a transparent
+           * interface that corner exposes an ugly notch, so styles square it
+           * only while a background is painted.
+           */
+          const setBackgroundState = on => {
+            if (on === lastBackgroundOn) return
+            lastBackgroundOn = on
+            const root = typeof document === 'undefined' ? null : document.documentElement
+            if (!root || typeof root.setAttribute !== 'function') return
+            if (on) root.setAttribute('data-dbb-background', 'on')
+            else if (typeof root.removeAttribute === 'function') root.removeAttribute('data-dbb-background')
+          }
 
           /** Push the current state into the wallpaper layer and the theme tokens. */
           const sync = () => {
@@ -2329,10 +2424,14 @@ window.__ModuleLoader__.load({
                 url,
               }
               : null, config.display)
-            const surfaceKey = enabled && active ? `${config.display.surface}` : 'off'
+            const backgroundOn = enabled && active !== null
+            setBackgroundState(backgroundOn)
+            const surfaceKey = backgroundOn
+              ? `${config.display.surface}:${config.display.controlOpacity}`
+              : 'off'
             if (surfaceKey !== lastSurfaceKey) {
               lastSurfaceKey = surfaceKey
-              surfaces.apply(enabled && active !== null, config.display.surface)
+              surfaces.apply(backgroundOn, config.display.surface, config.display.controlOpacity)
             }
           }
 
@@ -2389,6 +2488,7 @@ window.__ModuleLoader__.load({
             for (const id of healTimers) window.clearTimeout(id)
             for (const id of diagTimers) window.clearTimeout(id)
             document.removeEventListener('visibilitychange', onVisible)
+            setBackgroundState(false)
             unsubscribe()
             wallpaper.dispose()
             surfaces.dispose()
